@@ -19,6 +19,7 @@ import { useStatistics } from '@/composables/useStatistics'
 import { useConf } from '@/stores/conf'
 import { jobList } from '@/stores/jobs'
 import { useSignedKey } from '@/stores/signedKey'
+import { useTokenStats } from '@/stores/tokenStats'
 import { useUser } from '@/stores/user'
 import elmGetter from '@/utils/elmGetter'
 import { logger } from '@/utils/logger'
@@ -36,6 +37,7 @@ import Statistics from './Statistics.vue'
 const user = useUser()
 const model = useModel()
 const signedKey = useSignedKey()
+const tokenStats = useTokenStats()
 const { initPager } = usePager()
 const { x, y } = useMouse({ type: 'client' })
 const deliver = useDeliver()
@@ -100,6 +102,7 @@ onMounted(async () => {
   void user.initCookie()
   void model.initModel()
   void signedKey.initSignedKey()
+  void tokenStats.loadStats()
   try {
     await jobList.initJobList(conf.formData)
   }

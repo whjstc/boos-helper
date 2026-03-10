@@ -36,3 +36,51 @@ logapi.zhipin.*.pem
 .wxt
 
 /temp
+
+# BrowseCraft 迁移文件 (待迁移后删除)
+scripts/roxy-ai-server.js
+scripts/roxy-ai-server-enhanced.cjs
+scripts/roxy-ai-server-template.cjs
+scripts/get-cdp-endpoint.cjs
+scripts/roxy-cdp-cli.js
+scripts/demo-boss-zhipin.sh
+scripts/roxy-browser-config.example.json
+.templates/
+.cdprc
+
+# 临时文档和日志
+AI招呼语*.md
+Token统计功能说明.md
+反反调试机制说明.md
+反调试机制应对方案.md
+备份配置说明.md
+存储配额超限修复说明.md
+开发和测试指南.md
+快速开始.md
+性能优化说明.md
+打招呼出错修复说明.md
+招呼语发送*.md
+模板缓存使用指南.md
+测试反反调试.md
+路由跳转问题分析.md
+通用浏览器自动化API.md
+错误修复说明.md
+问题修复说明.md
+HTTP-API使用示例.md
+RoxyBrowser-CDP配置指南.md
+RoxyBrowser自动化方案.md
+BossHelper日志_*.txt
+docs/roxy-browser-automation-project.md
+docs/scripts-cleanup-plan.md
+docs/sdr-automation-config.md
+
+# 临时测试/调试文件
+debug-*.js
+test-*.js
+backup-config.js
+
+# Playwright MCP
+.playwright-mcp/
+
+# Claude
+.claude/

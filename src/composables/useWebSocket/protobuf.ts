@@ -1,5 +1,6 @@
 import type { TechwolfChatProtocol } from './type'
 import { ElMessage } from 'element-plus'
+import { logger } from '@/utils/logger'
 import { AwesomeMessage } from './type'
 
 interface MessageArgs {
@@ -56,13 +57,74 @@ export class Message {
     return this.msg.buffer.slice(0, this.msg.byteLength) as ArrayBuffer
   }
 
+  /**
+   * 检查是否有可用的发送渠道
+   */
+  static hasAvailableChannel(): boolean {
+    return ('GeekChatCore' in window && window.GeekChatCore != null)
+      || ('ChatWebsocket' in window && window.ChatWebsocket != null)
+  }
+
+  /**
+   * 等待聊天渠道初始化
+   * @param timeout 超时时间(毫秒)，默认10秒
+   * @returns Promise<boolean> 是否成功初始化
+   */
+  static async waitForChannel(timeout = 10000): Promise<boolean> {
+    if (Message.hasAvailableChannel()) {
+      return true
+    }
+
+    logger.info('等待聊天渠道初始化...')
+
+    return new Promise((resolve) => {
+      const startTime = Date.now()
+      const checkInterval = setInterval(() => {
+        if (Message.hasAvailableChannel()) {
+          clearInterval(checkInterval)
+          logger.info('聊天渠道初始化成功')
+          resolve(true)
+        }
+        else if (Date.now() - startTime > timeout) {
+          clearInterval(checkInterval)
+          logger.warn('聊天渠道初始化超时')
+          resolve(false)
+        }
+      }, 200)
+    })
+  }
+
   send() {
     if ('GeekChatCore' in window && window.GeekChatCore != null) {
-      const client = window.GeekChatCore.getInstance().getClient().client
-      client.send(this)
+      try {
+        const client = window.GeekChatCore.getInstance().getClient().client
+        client.send(this)
+        logger.info('招呼语已发送到本地队列 (GeekChatCore)', {
+          to_name: this.args.to_name,
+          content_length: this.args.content?.length || 0,
+          note: '注意：这只代表本地发送成功，不保证服务器接收和显示',
+        })
+      }
+      catch (error) {
+        logger.error('GeekChatCore 发送失败', error)
+        ElMessage.error('消息发送失败，请重试')
+        throw error
+      }
     }
     else if ('ChatWebsocket' in window && window.ChatWebsocket != null) {
-      window.ChatWebsocket.send(this)
+      try {
+        window.ChatWebsocket.send(this)
+        logger.info('招呼语已发送到本地队列 (ChatWebsocket)', {
+          to_name: this.args.to_name,
+          content_length: this.args.content?.length || 0,
+          note: '注意：这只代表本地发送成功，不保证服务器接收和显示',
+        })
+      }
+      catch (error) {
+        logger.error('ChatWebsocket 发送失败', error)
+        ElMessage.error('消息发送失败，请重试')
+        throw error
+      }
     }
     // else if (window.EventBus != null) { // 2025-12-22 失效，疑似boss bug。暂时禁用
     //   window.EventBus.publish('CHAT_SEND_TEXT', {
@@ -85,7 +147,17 @@ export class Message {
     //   })
     // }
     else {
-      ElMessage.error('无可用发送渠道，请等待作者修复。可暂时关闭招呼语功能')
+      logger.error('无可用发送渠道', {
+        GeekChatCore: 'GeekChatCore' in window,
+        ChatWebsocket: 'ChatWebsocket' in window,
+        url: window.location.href,
+      })
+      ElMessage.error({
+        message: '无可用发送渠道。请先打开任意聊天窗口，然后再开始投递',
+        duration: 5000,
+        showClose: true,
+      })
+      throw new Error('无可用发送渠道')
     }
   }
 }

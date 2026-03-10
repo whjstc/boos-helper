@@ -14,6 +14,9 @@ import {
   ElStatistic,
 } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
+import ChatChannelStatus from '@/components/ChatChannelStatus.vue'
+import LogViewer from '@/components/LogViewer.vue'
+import TokenStatsViewer from '@/components/TokenStatsViewer.vue'
 import { useCommon } from '@/composables/useCommon'
 import { useStatistics } from '@/composables/useStatistics'
 import { useConf } from '@/stores/conf'
@@ -75,6 +78,22 @@ function stopDeliver() {
   common.deliverStop = true
 }
 async function startBatch() {
+  // 检查招呼语配置和聊天渠道
+  const greetingEnabled = conf.formData.aiGreeting.enable || conf.formData.customGreeting.enable
+
+  if (greetingEnabled) {
+    // 动态导入 Message 类来检查聊天渠道
+    const { Message } = await import('@/composables/useWebSocket/protobuf')
+    if (!Message.hasAvailableChannel()) {
+      ElMessage.error({
+        message: '招呼语功能暂不可用：职位列表页面未加载聊天模块。建议：关闭招呼语功能后重试，或等待作者提供新的解决方案。',
+        duration: 8000,
+        showClose: true,
+      })
+      return
+    }
+  }
+
   common.deliverLock = true
   common.deliverStop = false
   try {
@@ -238,6 +257,9 @@ onMounted(() => {
         暂停
       </ElButton>
     </ElButtonGroup>
+    <ChatChannelStatus v-if="conf.formData.aiGreeting.enable || conf.formData.customGreeting.enable" />
+    <LogViewer />
+    <TokenStatsViewer />
     <ElProgress
       data-help="我会统计当天脚本投递的数量,该记录并不准确"
       style="flex: 1"

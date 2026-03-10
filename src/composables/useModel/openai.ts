@@ -1,6 +1,7 @@
 import type { llmConf, llmInfo, messageReps, prompt } from './type'
 import type { OnStream } from '@/utils/request'
 import { request } from '@/utils/request'
+import { useTokenStats } from '@/stores/tokenStats'
 import { desc, other } from './common'
 import { llm } from './type'
 
@@ -142,6 +143,7 @@ class Gpt extends llm<openaiLLMConf> {
     data = {},
     onPrompt = (_s: string) => {},
     json = false,
+    purpose = '未知',
   }): Promise<messageReps> {
     const prompts = this.buildPrompt(data)
     const prompt = prompts[prompts.length - 1].content
@@ -165,6 +167,18 @@ class Gpt extends llm<openaiLLMConf> {
         input_tokens: res?.usage?.prompt_tokens,
         output_tokens: res?.usage?.completion_tokens,
         total_tokens: res?.usage?.total_tokens,
+      }
+
+      // 记录 token 使用
+      if (res?.usage) {
+        const tokenStats = useTokenStats()
+        await tokenStats.recordUsage({
+          model: this.conf.model,
+          promptTokens: res.usage.prompt_tokens || 0,
+          completionTokens: res.usage.completion_tokens || 0,
+          totalTokens: res.usage.total_tokens || 0,
+          purpose,
+        })
       }
     }
     else {

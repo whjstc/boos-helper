@@ -50,12 +50,19 @@ export default defineConfig({
   }),
   hooks: {
     'build:manifestGenerated': (wxt, manifest) => {
-      manifest.content_scripts ??= []
-      manifest.content_scripts.push({
-        // Build extension once to see where your CSS get's written to
-        css: ['/assets/main-world.css'],
-        matches,
-      })
+      // 不需要手动添加 content_scripts,WXT 会自动处理
+      // 只需要添加额外的 CSS 到已存在的 content script
+      if (manifest.content_scripts && manifest.content_scripts.length > 0) {
+        const contentScript = manifest.content_scripts.find(cs =>
+          cs.matches?.some(m => matches.includes(m))
+        )
+        if (contentScript) {
+          contentScript.css = contentScript.css || []
+          if (!contentScript.css.includes('assets/main-world.css')) {
+            contentScript.css.push('assets/main-world.css')
+          }
+        }
+      }
     },
   },
 })

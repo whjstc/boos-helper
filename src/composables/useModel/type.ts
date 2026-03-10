@@ -20,6 +20,7 @@ export interface llmMessageArgs {
   onStream?: (s: string) => void
   json?: boolean
   test?: boolean
+  purpose?: string // 用途标识，如 "AI招呼语"、"AI筛选" 等
 }
 
 export abstract class llm<C = any> {

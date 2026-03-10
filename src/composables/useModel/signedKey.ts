@@ -2,6 +2,7 @@ import type { messageReps } from './type'
 import type { Client } from '@/stores/signedKey'
 import type { components } from '@/types/openapi'
 import { signedKeyReqHandler, useSignedKey } from '@/stores/signedKey'
+import { useTokenStats } from '@/stores/tokenStats'
 
 function transformMessageReps(res: components['schemas']['LLMResponse'], prompt: string): messageReps {
   const ans: messageReps = { prompt }
@@ -58,7 +59,21 @@ export class SignedKeyLLM {
     if (res.data == null) {
       throw new Error('无LLM响应数据')
     }
-    return transformMessageReps(res.data, `用户请求: \n${this.user_request}`)
+    const result = transformMessageReps(res.data, `用户请求: \n${this.user_request}`)
+
+    // 记录 token 使用
+    if (res.data.token_usage) {
+      const tokenStats = useTokenStats()
+      await tokenStats.recordUsage({
+        model: 'VIP模型',
+        promptTokens: res.data.token_usage.input_tokens || 0,
+        completionTokens: res.data.token_usage.output_tokens || 0,
+        totalTokens: res.data.token_usage.total_tokens || 0,
+        purpose: 'AI招呼语',
+      })
+    }
+
+    return result
   }
 
   async filter(data: {
@@ -88,7 +103,21 @@ export class SignedKeyLLM {
     if (res.data == null) {
       throw new Error('无LLM响应数据')
     }
-    return transformMessageReps(res.data, `用户请求: \n${this.user_request}`)
+    const result = transformMessageReps(res.data, `用户请求: \n${this.user_request}`)
+
+    // 记录 token 使用
+    if (res.data.token_usage) {
+      const tokenStats = useTokenStats()
+      await tokenStats.recordUsage({
+        model: 'VIP模型',
+        promptTokens: res.data.token_usage.input_tokens || 0,
+        completionTokens: res.data.token_usage.output_tokens || 0,
+        totalTokens: res.data.token_usage.total_tokens || 0,
+        purpose: 'AI筛选',
+      })
+    }
+
+    return result
   }
 
   async message(data: {

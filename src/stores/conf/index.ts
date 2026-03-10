@@ -115,7 +115,8 @@ export const useConf = defineStore('conf', () => {
       defaultFormData,
       await counter.storageGet(formDataKey, {}),
     )
-    exportJson(data, '打招呼配置')
+    const timestamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    exportJson(data, `BossHelper配置_${timestamp}`)
   }
 
   async function confImport() {

@@ -6,6 +6,13 @@ import App from '@/App.vue'
 import { getRootVue } from '@/composables/useVue'
 import { loader } from '@/utils'
 import { logger } from '@/utils/logger'
+import { setupAntiDetection } from '@/utils/antiDetection'
+import { setupAntiAntiDebug } from '@/utils/antiAntiDebug'
+
+// 立即执行反检测代码,在任何其他代码之前
+setupAntiDetection()
+// 立即执行反反调试代码,防止页面后退和控制台清空
+setupAntiAntiDebug()
 
 async function main(router: any) {
   let module = {

@@ -27,6 +27,7 @@ import {
   SalaryError,
 } from '@/types/deliverError'
 import { getCurDay, getCurTime } from '@/utils'
+import { memoryLogger } from '@/utils/memoryLogger'
 import { SignedKeyLLM } from '../useModel/signedKey'
 import { errorHandle, parseFiltering, rangeMatch, rangeMatchFormat, requestBossData, sameCompanyKey, sameHrKey } from './utils'
 
@@ -379,6 +380,7 @@ export function handles() {
 步行时间:${(ctx.amap?.distance?.walking.duration ?? 0) / 60}分钟`
             : '',
           json: true,
+          purpose: 'AI筛选',
           // onStream: chatInput.handle,
           onPrompt: s => chatBossMessage(ctx, s),
         }, 'aiFiltering')
@@ -433,6 +435,15 @@ export function handles() {
     return {
       after: async (args, ctx) => {
         try {
+          // 检查聊天渠道是否可用
+          if (!Message.hasAvailableChannel()) {
+            memoryLogger.warn('聊天渠道未初始化，尝试等待...')
+            const available = await Message.waitForChannel(5000)
+            if (!available) {
+              throw new GreetError('聊天渠道未初始化。请先打开任意聊天窗口，然后再开始投递')
+            }
+          }
+
           if (ctx.bossData == null) {
             const bossData = await requestBossData(ctx.listData.card!)
             ctx.bossData = bossData
@@ -455,6 +466,12 @@ export function handles() {
 
           ctx.message = msg
 
+          memoryLogger.info('准备发送招呼语', {
+            to: ctx.bossData.data.bossName,
+            jobName: ctx.listData.jobName,
+            contentLength: msg.length,
+          })
+
           const buf = new Message({
             form_uid: uid.toString(),
             to_uid: ctx.bossData.data.bossId.toString(),
@@ -462,7 +479,14 @@ export function handles() {
             content: msg,
           })
 
+          // 添加随机延迟，避免被识别为自动化行为
+          const delay = 1000 + Math.random() * 2000 // 1-3秒随机延迟
+          await new Promise(resolve => setTimeout(resolve, delay))
+
           buf.send()
+
+          // 再等待一小段时间，让消息真正发送
+          await new Promise(resolve => setTimeout(resolve, 500))
         }
         catch (e) {
           throw new GreetError(errorHandle(e))
@@ -504,6 +528,15 @@ export function handles() {
       after: async (args, ctx) => {
         // const chatInput = chatInputInit(model)
         try {
+          // 检查聊天渠道是否可用
+          if (!Message.hasAvailableChannel()) {
+            memoryLogger.warn('聊天渠道未初始化，尝试等待...')
+            const available = await Message.waitForChannel(5000)
+            if (!available) {
+              throw new GreetError('聊天渠道未初始化。请先打开任意聊天窗口，然后再开始投递')
+            }
+          }
+
           if (ctx.bossData == null) {
             const bossData = await requestBossData(ctx.listData.card!)
             ctx.bossData = bossData
@@ -515,9 +548,10 @@ export function handles() {
               card: ctx.listData.card!,
               amap: {},
             },
+            purpose: 'AI招呼语',
             // onStream: chatInput.handle,
             onPrompt: s => chatBossMessage(ctx, s),
-          }, 'aiGreeting')
+          })
           ctx.aiGreetingQ = prompt
           if (content == null) {
             return
@@ -525,6 +559,13 @@ export function handles() {
           ctx.message = content
           ctx.aiGreetingA = content
           ctx.aiGreetingR = reasoning_content
+
+          memoryLogger.info('准备发送AI招呼语', {
+            to: ctx.bossData.data.bossName,
+            jobName: ctx.listData.jobName,
+            contentLength: content.length,
+          })
+
           // chatInput.end(content)
           const buf = new Message({
             form_uid: uid.toString(),
@@ -532,7 +573,15 @@ export function handles() {
             to_name: ctx.bossData.data.encryptBossId, // encryptUserId
             content,
           })
+
+          // 添加随机延迟，避免被识别为自动化行为
+          const delay = 1000 + Math.random() * 2000 // 1-3秒随机延迟
+          await new Promise(resolve => setTimeout(resolve, delay))
+
           buf.send()
+
+          // 再等待一小段时间，让消息真正发送
+          await new Promise(resolve => setTimeout(resolve, 500))
         }
         catch (e) {
           // chatInput.end('Err~')

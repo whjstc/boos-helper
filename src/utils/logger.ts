@@ -1,5 +1,7 @@
 // https://bbs.tampermonkey.net.cn/forum.php?mod=redirect&goto=findpost&ptid=5899&pid=77134
 
+import { enhanceLogger } from './memoryLogger'
+
 const icons = { debug: '🐞', info: 'ℹ️', warn: '⚠', error: '❌️' }
 const Color = {
   debug: '#42CA8C;',
@@ -46,7 +48,7 @@ function getLogLevel() {
 const newConsole = getCleanConsole()
 const logLevel = getLogLevel()
 
-export const logger = {
+const baseLogger = {
   log: newConsole.log.bind(
     newConsole,
     `%c${icons.info} log > `,
@@ -81,3 +83,6 @@ export const logger = {
   group: newConsole.groupCollapsed,
   groupEnd: newConsole.groupEnd,
 }
+
+// 增强 logger，同时写入内存
+export const logger = enhanceLogger(baseLogger)
